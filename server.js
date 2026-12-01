@@ -36,7 +36,6 @@ app.post("/api/submit", submitLimiter, async (req, res) => {
     const { name, inn, phone, consent, website } = req.body || {};
 
     // Honeypot field: bots tend to fill hidden inputs.
-    if (website) return res.json({ ok: true });
 
     if (consent !== true ||
         typeof name !== "string" || name.trim().length < 2 || name.length > 120 ||
