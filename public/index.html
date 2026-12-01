@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Форма заполнения анкеты">
+  <title>Анкета</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 32px 16px;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, #eef2ff, #f8fafc 55%, #e0f2fe);
+      color: #172033; font: 16px/1.5 system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    .card {
+      width: min(100%, 460px); padding: 32px;
+      background: #fff; border: 1px solid #e7eaf0; border-radius: 22px;
+      box-shadow: 0 18px 55px rgba(31, 45, 80, .10);
+    }
+    .eyebrow { color: #5367c5; font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 8px 0 6px; font-size: 30px; letter-spacing: -.04em; }
+    .intro { margin: 0 0 26px; color: #687386; }
+    label.field { display: block; margin: 17px 0 0; font-size: 14px; font-weight: 650; }
+    input:not([type=checkbox]) {
+      display: block; width: 100%; margin-top: 7px; padding: 13px 14px;
+      border: 1px solid #d9deea; border-radius: 11px; background: #fff;
+      color: #172033; font: inherit; outline: none; transition: .15s;
+    }
+    input:focus { border-color: #596ed6; box-shadow: 0 0 0 3px rgba(89,110,214,.13); }
+    .consent { display: flex; gap: 10px; align-items: flex-start; margin: 20px 0; color: #626d80; font-size: 12px; }
+    .consent input { margin-top: 3px; flex: 0 0 auto; }
+    button {
+      width: 100%; border: 0; border-radius: 12px; padding: 14px 18px;
+      background: #4359c7; color: white; font: inherit; font-weight: 700;
+      cursor: pointer; transition: .15s;
+    }
+    button:hover { background: #3549b0; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #status { min-height: 24px; margin: 14px 0 0; text-align: center; font-size: 14px; }
+    .success { color: #16794b; } .error { color: #b42318; }
+    .small { margin: 18px 0 0; color: #929aaa; font-size: 11px; text-align: center; }
+    .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    @media (max-width: 480px) { .card { padding: 25px 20px; } h1 { font-size: 27px; } }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="eyebrow">Форма регистрации</div>
+    <h1>Анкета</h1>
+    <p class="intro">Заполните данные — мы получим вашу анкету.</p>
+
+    <form id="form">
+      <label class="field">ФИО
+        <input name="name" autocomplete="name" maxlength="120" placeholder="Иванов Иван Иванович" required>
+      </label>
+      <label class="field">ИНН
+        <input name="inn" inputmode="numeric" autocomplete="off" minlength="10" maxlength="12"
+               pattern="(\d{10}|\d{12})" placeholder="10 или 12 цифр" required>
+      </label>
+      <label class="field">Номер телефона
+        <input name="phone" type="tel" autocomplete="tel" maxlength="25"
+               placeholder="+7 900 000-00-00" required>
+      </label>
+
+      <label class="trap" aria-hidden="true">Не заполняйте это поле
+        <input name="website" tabindex="-1" autocomplete="off">
+      </label>
+
+      <label class="consent">
+        <input type="checkbox" name="consent" required>
+        <span>Я согласен(на) на обработку и передачу указанных персональных данных для обработки анкеты.</span>
+      </label>
+
+      <button id="submit" type="submit">Отправить анкету</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+    <p class="small">Данные передаются владельцу формы через Telegram и не сохраняются сайтом.</p>
+  </main>
+
+  <script>
+    const form = document.getElementById("form");
+    const button = document.getElementById("submit");
+    const status = document.getElementById("status");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      status.className = "";
+      status.textContent = "";
+      button.disabled = true;
+      button.textContent = "Отправляем…";
+
+      const data = new FormData(form);
+      const payload = {
+        name: data.get("name"),
+        inn: data.get("inn"),
+        phone: data.get("phone"),
+        consent: data.get("consent") === "on",
+        website: data.get("website")
+      };
+
+      try {
+        const response = await fetch("/api/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "Не удалось отправить анкету.");
+        form.reset();
+        status.className = "success";
+        status.textContent = "Анкета успешно отправлена. Спасибо!";
+      } catch (error) {
+        status.className = "error";
+        status.textContent = error.message || "Ошибка соединения. Попробуйте ещё раз.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Отправить анкету";
+      }
+    });
+  </script>
+</body>
+</html>
